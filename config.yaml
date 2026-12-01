@@ -1,4 +1,4 @@
-takeoff_height: 1   # m
-takeoff_speed: 1    # m/s
-landing_speed: 1    # m/s
 streamon: true
+min_battery: 10       # %
+hovering_timeout: 5   # s
+vis_win_name: '机载相机画面'
