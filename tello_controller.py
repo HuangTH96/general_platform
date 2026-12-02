@@ -49,12 +49,13 @@ class TelloController(BaseController):
         self.tello = self._init_tello()
 
         # 连接成功后，启动保活线程
-        self._keepalive_thread = threading.Thread(target=self._keep_alive, daemon=True)
-        self._keepalive_thread.start()
-        
-        # 启动视频流
-        if self.streamon:
-            self._start_stream()
+        if self.tello is not None: 
+            self._keepalive_thread = threading.Thread(target=self._keep_alive, daemon=True)
+            self._keepalive_thread.start()
+            
+            # 启动视频流
+            if self.streamon:
+                self._start_stream()
 
     def _init_tello(self) -> Tello:
         """ 初始化 Tello 
@@ -79,7 +80,7 @@ class TelloController(BaseController):
 
         if battery < self.min_battery:
             tello.end()
-            raise ConnectError(f"电池电量 {battery}% 低于 {self.min_battery}%，拒绝起飞。")
+            raise ConnectError(f"电池电量 {battery}% 低于 {self.min_battery}%，请先充电。")
 
         return tello
 
@@ -168,7 +169,7 @@ class TelloController(BaseController):
         frame = self._frame_reader.frame
         return None if frame is None else frame.copy()
 
-    def visualization(self) -> None:
+    def stream(self) -> None:
         """ 阻塞显示
         
         按 q 退出
@@ -214,6 +215,6 @@ class TelloController(BaseController):
         
         立刻停止电机转动
         """
-        self._call(self.tello.emergency)
+        self.tello.emergency    # 不走 _call
 
             
