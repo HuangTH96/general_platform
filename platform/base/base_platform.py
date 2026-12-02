@@ -1,7 +1,7 @@
 from abc import ABC, abstractmethod
 import time
 
-class BaseController(ABC):
+class BasePlatform(ABC):
     @abstractmethod
     def take_off(self)-> None:
         """ 触发起飞 
@@ -51,9 +51,9 @@ class BaseController(ABC):
 
     @abstractmethod
     def stop(self):
-        """ 终止任务
+        """ 停止飞行
         
-        无论是在飞行过程中，还是在悬停状态中，立即停止飞行，切入到悬停状态；一段时间后，自动降落，并切断与平台的连接
+        降落，关闭相关线程
         """
         pass
 

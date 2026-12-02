@@ -1,5 +1,5 @@
-from base.base_controller import BaseController
-from base.utils import load_config
+from platform.base.base_platform import BasePlatform
+from platform.base.utils import load_config
 
 from djitellopy import Tello, TelloException
 
@@ -13,7 +13,7 @@ import numpy as np
 class ConnectError(RuntimeError): ...
 class TakeoffError(RuntimeError): ...
 
-class TelloController(BaseController):
+class TelloPlatform(BasePlatform):
     """ 调用Tello SDK 控制 Tello 飞行器
 
     为了保证指令的顺序执行，所有方法都走 _call 函数
@@ -118,8 +118,9 @@ class TelloController(BaseController):
     def is_hovering(self) -> bool:
         """ 是否悬停
 
-        Tello在 takeoff() 成功时，将内部标志 is_flying 置 True、land() 成功时置 False  
+        非常笨的方法，原地等5s后默认起飞成功，进入悬停
         """
+        time.wait(5)
         return bool(self.tello.is_flying)
 
     def land(self) -> bool:
@@ -141,21 +142,23 @@ class TelloController(BaseController):
             dict 返回姿态、电池电量、飞行高度
         """
         return {
-            "attitude": self._call(self.tello.query_attitude),
+            "attitude": {
+                'pitch': self.tello.get_pitch(),
+                'roll': self.tello.get_roll(),
+                'yaw': self.tello.get_yaw()
+            },
             "battery": self._call(self.tello.get_battery),
             "height": self.tello.get_height(),      # 读取状态包缓存，不用走 _call
         }
 
     def _start_stream(self) -> None:
         """ 启动视频流，并等待第一帧 """
-        # 阻塞5s，等待视频流初始化
-        self._frame_reader = self.tello.get_frame_read()
-        t0 = time.time()
-        frame = self._frame_reader.frame
-        while frame is None:
-            if time.time() - t0 > 5:
-                raise Exception("视频流初始化失败，无法播放视频流")
-            time.sleep(0.1)
+        self._call(self.tello.streamon)
+
+        try:
+            self._frame_reader = self.tello.get_frame_read()
+        except TelloException as e:
+            raise ConnectError(f"视频流初始化失败: {e}") from e
 
     def get_frame(self) -> Optional[np.ndarray]:
         """ 获取最新一帧RGB图像
@@ -189,7 +192,7 @@ class TelloController(BaseController):
     def stop(self) -> None:
         """ 停止飞行
 
-        具体动作为： 降落 -> 关闭视频流 -> 关闭保活线程 -> 断开连接 
+        具体动作为： 直接降落 -> 关闭视频流 -> 关闭保活线程 -> 断开连接 
         """
         try:
             if self.tello.is_flying:
@@ -215,6 +218,6 @@ class TelloController(BaseController):
         
         立刻停止电机转动
         """
-        self.tello.emergency    # 不走 _call
+        self.tello.emergency()    # 不走 _call
 
             
