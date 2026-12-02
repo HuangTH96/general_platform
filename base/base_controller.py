@@ -22,7 +22,7 @@ class BaseController(ABC):
         """ 阻塞，直到飞行器悬停或超时
         
         Args:
-            timeout (float): 超时时间，单位秒，默认为 10 秒
+            timeout (float): 超时时间，单位秒，默认为 5 秒
 
         Returns:
             bool: 是否成功悬停
@@ -51,14 +51,17 @@ class BaseController(ABC):
 
     @abstractmethod
     def stop(self):
-        """ 停止飞行，并断开和平台的连接 """
+        """ 终止任务
+        
+        无论是在飞行过程中，还是在悬停状态中，立即停止飞行，切入到悬停状态；一段时间后，自动降落，并切断与平台的连接
+        """
         pass
 
     @abstractmethod
     def emergency_stop(self) -> None:
         """ 紧急停止飞行 
         
-        立即切断电机电源，飞行器会直接坠落.
+        立即切断电机电源，飞行器会直接坠落。
         """
         pass
 
